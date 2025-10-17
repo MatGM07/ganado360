@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Ganado360 — Admin</title>
+  <style>
+    :root{
+      --bg:#0f1724;
+      --card:#0b1220;
+      --muted:#9aa6b2;
+      --accent:#60a5fa;
+      --accent-2:#7c3aed;
+      --success:#10b981;
+      --danger:#ef4444;
+      --glass: rgba(255,255,255,0.03);
+      --radius:12px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    html,body{height:100%}
+    body{
+      margin:0;
+      background: linear-gradient(180deg,#071028 0%, #071827 60%);
+      color:#e6eef6;
+      padding:28px;
+      box-sizing:border-box;
+    }
+    .app{
+      max-width:1100px;
+      margin:0 auto;
+      display:grid;
+      grid-template-columns: 420px 1fr;
+      gap:24px;
+      align-items:start;
+    }
+    header{
+      grid-column:1/-1;
+      display:flex;
+      align-items:center;
+      gap:16px;
+      margin-bottom:6px;
+    }
+    .brand{
+      display:flex;
+      gap:12px;
+      align-items:center;
+    }
+    .logo{
+      width:56px;height:56px;border-radius:12px;
+      background:linear-gradient(135deg,var(--accent),var(--accent-2));
+      display:grid;place-items:center;font-weight:700;color:white;font-size:18px;
+      box-shadow:0 6px 18px rgba(2,6,23,0.6);
+    }
+    h1{margin:0;font-size:20px}
+    p.lead{margin:0;color:var(--muted);font-size:13px}
+
+    /* Column cards */
+    .card{
+      background: linear-gradient(180deg,var(--card), rgba(10,16,28,0.6));
+      border-radius:var(--radius);
+      padding:16px;
+      box-shadow: 0 8px 30px rgba(2,6,23,0.6);
+      border:1px solid rgba(255,255,255,0.02);
+    }
+
+    .section-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+    .section-title h3{margin:0;font-size:15px}
+    .small{font-size:13px;color:var(--muted)}
+
+    form{display:flex;flex-direction:column;gap:10px}
+    input,button,select,textarea{
+      border-radius:10px;
+      border:1px solid rgba(255,255,255,0.04);
+      background:var(--glass);
+      color:inherit;
+      padding:10px 12px;
+      outline:none;
+      font-size:14px;
+    }
+    input::placeholder{color:rgba(230,238,246,0.45)}
+    .row{display:flex;gap:10px}
+    .btn{
+      cursor:pointer;
+      border:none;
+      padding:10px 14px;
+      border-radius:10px;
+      background:linear-gradient(90deg,var(--accent),var(--accent-2));
+      color:white;
+      font-weight:600;
+      box-shadow:0 6px 18px rgba(96,165,250,0.12);
+    }
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--accent)}
+    .btn.warn{background:linear-gradient(90deg,#f59e0b,#ef4444)}
+    .muted{color:var(--muted);font-size:13px}
+
+    /* users list */
+    .list{display:flex;flex-direction:column;gap:10px;max-height:520px;overflow:auto;padding-right:6px}
+    .user-item{
+      display:flex;align-items:center;justify-content:space-between;padding:10px;border-radius:10px;
+      background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));
+      border:1px solid rgba(255,255,255,0.02);
+    }
+    .user-meta{display:flex;gap:12px;align-items:center}
+    .avatar{width:44px;height:44px;border-radius:10px;background:linear-gradient(90deg,var(--accent),var(--accent-2));display:grid;place-items:center;font-weight:700}
+    .user-info{display:flex;flex-direction:column}
+    .user-actions{display:flex;gap:8px}
+
+    /* modal */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,0.6);display:none;align-items:center;justify-content:center;z-index:60}
+    .modal{width:520px;max-width:93%;border-radius:14px;padding:18px}
+    .hidden{display:none}
+    .notice{padding:10px;border-radius:8px;font-size:13px}
+    .notice.success{background:rgba(16,185,129,0.08);color:var(--success);border:1px solid rgba(16,185,129,0.12)}
+    .notice.warn{background:rgba(245,158,11,0.06);color:#f59e0b;border:1px solid rgba(245,158,11,0.08)}
+    footer{grid-column:1/-1;margin-top:18px;color:var(--muted);font-size:13px;text-align:center}
+    @media (max-width:980px){
+      .app{grid-template-columns:1fr; padding:12px}
+      header{flex-direction:column;align-items:flex-start;gap:8px}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="logo">G360</div>
+        <div>
+          <h1>Ganado360 — Admin Panel</h1>
+          <p class="lead">Interfaz rápida para registrar, autenticar y administrar usuarios</p>
+        </div>
+      </div>
+      <div style="margin-left:auto;display:flex;gap:10px;align-items:center">
+        <div id="tokenLabel" class="muted">Sin token</div>
+        <button class="btn ghost" id="btnLogout" style="display:none">Cerrar sesión</button>
+      </div>
+    </header>
+
+    <!-- Left column: Auth -->
+    <div class="card">
+      <div class="section-title">
+        <h3>Autenticación</h3>
+        <div class="small">Auth Service</div>
+      </div>
+
+      <div style="display:grid;gap:12px">
+        <!-- Register -->
+        <div>
+          <h4 style="margin:0 0 6px 0">Registro</h4>
+          <form id="formRegister">
+            <input id="regName" placeholder="Nombre" required />
+            <input id="regEmail" placeholder="Correo" type="email" required />
+            <input id="regPassword" placeholder="Contraseña" type="password" required />
+            <div style="display:flex;gap:8px;justify-content:flex-end">
+              <button class="btn" type="submit">Registrarme</button>
+            </div>
+          </form>
+        </div>
+
+        <hr style="border:none;border-top:1px solid rgba(255,255,255,0.03)">
+
+        <!-- Login -->
+        <div>
+          <h4 style="margin:0 0 6px 0">Login</h4>
+          <form id="formLogin">
+            <input id="loginEmail" placeholder="Correo" type="email" required />
+            <input id="loginPassword" placeholder="Contraseña" type="password" required />
+            <div style="display:flex;gap:8px;justify-content:flex-end">
+              <button class="btn" type="submit">Ingresar</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="authNotice" class="notice hidden"></div>
+      </div>
+    </div>
+
+    <!-- Right column: Users CRUD -->
+    <div class="card">
+      <div class="section-title">
+        <h3>Usuarios</h3>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input id="searchEmail" placeholder="Buscar por email..." style="width:220px" />
+          <button id="btnSearch" class="btn ghost">Buscar</button>
+          <button id="btnRefresh" class="btn ghost">Refrescar</button>
+          <button id="btnCreate" class="btn" title="Crear usuario">+ Nuevo</button>
+        </div>
+      </div>
+
+      <div id="usersList" class="list"></div>
+
+      <div id="usersNotice" class="notice hidden" style="margin-top:12px"></div>
+    </div>
+
+    <!-- Modal for create/edit -->
+    <div id="modal" class="modal-backdrop">
+      <div class="card modal">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <h3 id="modalTitle">Crear usuario</h3>
+          <button id="modalClose" class="btn ghost">Cerrar</button>
+        </div>
+
+        <form id="formUser">
+          <input id="uName" placeholder="Nombre" required />
+          <input id="uEmail" placeholder="Correo" type="email" required />
+          <input id="uPassword" placeholder="Contraseña" type="password" required />
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+            <button type="submit" class="btn">Guardar</button>
+            <button type="button" id="modalCancel" class="btn ghost">Cancelar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <footer>
+      Hecho con ♥ — Ganado360 · Frontend simple para desarrollo
+    </footer>
+  </div>
+
+<script>
+/*
+  Configuración rápida:
+  Cambia API_BASE si usas gateway o servicios directos.
+  - Gateway (recomendado): http://localhost:8080
+  - user-service directo: http://localhost:8081
+  - auth-service directo: http://localhost:8082
+*/
+const AUTH_BASE = 'http://localhost:8082/auth'; // Microservicio de autenticación
+const USERS_BASE = 'http://localhost:8081/users';
+
+const tknLabel = document.getElementById('tokenLabel');
+const btnLogout = document.getElementById('btnLogout');
+const authNotice = document.getElementById('authNotice');
+const usersNotice = document.getElementById('usersNotice');
+
+function setToken(token){
+  if(token){
+    localStorage.setItem('g360_token', token);
+    tknLabel.textContent = 'Token activo';
+    btnLogout.style.display = 'inline-block';
+  } else {
+    localStorage.removeItem('g360_token');
+    tknLabel.textContent = 'Sin token';
+    btnLogout.style.display = 'none';
+  }
+}
+
+function getToken(){ return localStorage.getItem('g360_token'); }
+
+function showNotice(el, msg, type='success', timeout=3500){
+  el.classList.remove('hidden');
+  el.classList.remove('success','warn');
+  el.classList.add(type === 'success' ? 'success' : 'warn');
+  el.textContent = msg;
+  if(timeout>0) setTimeout(()=> el.classList.add('hidden'), timeout);
+}
+
+/* AUTH: register & login */
+document.getElementById('formRegister').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const name = document.getElementById('regName').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const password = document.getElementById('regPassword').value.trim();
+  try {
+    const res = await fetch(AUTH_BASE + '/register', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ name, email, password })
+    });
+    if(!res.ok){
+      const err = await res.text();
+      showNotice(authNotice, `Registro falló: ${err || res.status}`, 'warn');
+      return;
+    }
+    const body = await res.json();
+    if(body.token) {
+      setToken(body.token);
+      showNotice(authNotice, 'Registro exitoso. Token recibido.');
+      loadUsers();
+    } else {
+      showNotice(authNotice, 'Registro correcto (sin token).');
+    }
+  } catch(err){
+    showNotice(authNotice, 'Error conexión: ' + err.message, 'warn');
+  }
+});
+
+document.getElementById('formLogin').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value.trim();
+  try {
+    const res = await fetch(AUTH_BASE + '/login', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ email, password })
+    });
+    if(!res.ok){
+      const txt = await res.text();
+      showNotice(authNotice, `Login falló: ${txt || res.status}`, 'warn');
+      return;
+    }
+    const body = await res.json();
+    if(body.token){
+      setToken(body.token);
+      showNotice(authNotice, 'Login exitoso');
+      loadUsers();
+    } else {
+      showNotice(authNotice, 'Login correcto (sin token)');
+    }
+  } catch(err){
+    showNotice(authNotice, 'Error conexión: ' + err.message, 'warn');
+  }
+});
+
+btnLogout.addEventListener('click', ()=>{
+  setToken(null);
+  showNotice(authNotice, 'Sesión cerrada', 'success');
+});
+
+/* Users CRUD UI */
+const usersList = document.getElementById('usersList');
+const modal = document.getElementById('modal');
+const modalClose = document.getElementById('modalClose');
+const modalCancel = document.getElementById('modalCancel');
+const modalTitle = document.getElementById('modalTitle');
+const formUser = document.getElementById('formUser');
+
+let editingId = null;
+
+document.getElementById('btnCreate').addEventListener('click', ()=> openModal());
+document.getElementById('btnRefresh').addEventListener('click', loadUsers);
+document.getElementById('btnSearch').addEventListener('click', async ()=>{
+  const email = document.getElementById('searchEmail').value.trim();
+  if(!email) { loadUsers(); return; }
+  try {
+    const res = await fetch(USERS_BASE + '/email/' + encodeURIComponent(email), {
+      headers: authHeader()
+    });
+    if(res.ok){
+      const user = await res.json();
+      renderUsersList(user ? [user] : []);
+    } else {
+      renderUsersList([]);
+      const txt = await res.text();
+      showNotice(usersNotice, 'Búsqueda falló: ' + (txt || res.status), 'warn');
+    }
+  } catch(err){
+    showNotice(usersNotice, 'Error: ' + err.message, 'warn');
+  }
+});
+
+modalClose.addEventListener('click', closeModal);
+modalCancel.addEventListener('click', closeModal);
+modal.addEventListener('click', (e)=> { if(e.target === modal) closeModal(); });
+
+formUser.addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const name = document.getElementById('uName').value.trim();
+  const email = document.getElementById('uEmail').value.trim();
+  const password = document.getElementById('uPassword').value.trim();
+  if(editingId){
+    // update
+    try {
+      const res = await fetch(USERS_BASE + '/' + editingId, {
+        method:'PUT',
+        headers: { 'Content-Type':'application/json', ...authHeader() },
+        body: JSON.stringify({ name, email, password })
+      });
+      if(!res.ok){ const txt = await res.text(); showNotice(usersNotice, 'Update falló: ' + (txt||res.status),'warn'); return; }
+      showNotice(usersNotice, 'Usuario actualizado');
+      closeModal();
+      loadUsers();
+    } catch(err){ showNotice(usersNotice, 'Error: ' + err.message, 'warn'); }
+  } else {
+    // create
+    try {
+      const res = await fetch(USERS_BASE, {
+        method:'POST',
+        headers: { 'Content-Type':'application/json', ...authHeader() },
+        body: JSON.stringify({ name, email, password })
+      });
+      if(!res.ok){ const txt = await res.text(); showNotice(usersNotice, 'Creación falló: ' + (txt||res.status),'warn'); return; }
+      showNotice(usersNotice, 'Usuario creado');
+      closeModal();
+      loadUsers();
+    } catch(err){ showNotice(usersNotice, 'Error: ' + err.message, 'warn'); }
+  }
+});
+
+function openModal(user){
+  editingId = user?.id || null;
+  modalTitle.textContent = editingId ? 'Editar usuario' : 'Crear usuario';
+  document.getElementById('uName').value = user?.name || '';
+  document.getElementById('uEmail').value = user?.email || '';
+  document.getElementById('uPassword').value = '';
+  modal.style.display = 'flex';
+}
+
+function closeModal(){
+  modal.style.display = 'none';
+  editingId = null;
+  formUser.reset();
+}
+
+function authHeader(){
+  const t = getToken();
+  return t ? { 'Authorization': 'Bearer ' + t } : {};
+}
+
+async function loadUsers(){
+  try {
+    const res = await fetch(USERS_BASE, { headers: authHeader() });
+    if(!res.ok){
+      const txt = await res.text();
+      showNotice(usersNotice, 'No se pudo cargar usuarios: ' + (txt || res.status),'warn');
+      renderUsersList([]);
+      return;
+    }
+    const arr = await res.json();
+    renderUsersList(arr || []);
+  } catch(err){
+    showNotice(usersNotice, 'Error: ' + err.message,'warn');
+  }
+}
+
+function renderUsersList(users){
+  usersList.innerHTML = '';
+  if(!users || users.length === 0){
+    usersList.innerHTML = '<div class="muted">No hay usuarios</div>';
+    return;
+  }
+  users.forEach(u=>{
+    const item = document.createElement('div');
+    item.className = 'user-item';
+    item.innerHTML = `
+      <div class="user-meta">
+        <div class="avatar">${(u.name || u.email || '').charAt(0).toUpperCase()}</div>
+        <div class="user-info">
+          <div style="font-weight:600">${u.name || '(sin nombre)'}</div>
+          <div class="muted" style="font-size:13px">${u.email || ''}</div>
+        </div>
+      </div>
+      <div class="user-actions">
+        <button class="btn ghost" data-action="edit">Editar</button>
+        <button class="btn ghost" data-action="view">Ver</button>
+        <button class="btn warn" data-action="delete">Eliminar</button>
+      </div>
+    `;
+    // actions
+    item.querySelector('[data-action="edit"]').addEventListener('click', ()=> openModal(u));
+    item.querySelector('[data-action="view"]').addEventListener('click', ()=> fetchById(u.id));
+    item.querySelector('[data-action="delete"]').addEventListener('click', ()=> removeUser(u.id));
+    usersList.appendChild(item);
+  });
+}
+
+async function fetchById(id){
+  try {
+    const res = await fetch(USERS_BASE + '/' + id, { headers: authHeader() });
+    if(!res.ok){ const txt = await res.text(); showNotice(usersNotice, 'Fetch error: ' + (txt||res.status),'warn'); return; }
+    const user = await res.json();
+    openModal(user);
+  } catch(err){ showNotice(usersNotice, 'Error: ' + err.message,'warn'); }
+}
+
+async function removeUser(id){
+  if(!confirm('Eliminar usuario?')) return;
+  try {
+    const res = await fetch(USERS_BASE + '/' + id, { method:'DELETE', headers: authHeader() });
+    if(!res.ok){ const txt = await res.text(); showNotice(usersNotice, 'Delete falló: ' + (txt||res.status),'warn'); return; }
+    showNotice(usersNotice, 'Usuario eliminado');
+    loadUsers();
+  } catch(err){ showNotice(usersNotice, 'Error: ' + err.message,'warn'); }
+}
+
+/* Inicializar */
+(function init(){
+  const existingToken = getToken();
+  if(existingToken) setToken(existingToken);
+  loadUsers();
+})();
+</script>
+</body>
+</html>
